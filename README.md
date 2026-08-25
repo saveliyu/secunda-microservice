@@ -10,6 +10,7 @@
 - **RabbitMQ** (FastStream) + плагин [rabbitmq-delayed-message-exchange](https://github.com/rabbitmq/rabbitmq-delayed-message-exchange)
 - **Alembic** — миграции
 - **Docker / docker-compose**
+- **StructLog** - все стандартные логи заменены
 
 ### Почему delayed-message exchange, а не classic TTL+DLX
 
@@ -39,9 +40,9 @@ docker compose logs -f api consumer
 **Ответ `202 Accepted`:**
 ```json
 {
-  "payment_id": 379,
-  "status": "pending",
-  "created_at": "2026-08-25T13:02:03Z"
+  "payment_id": 380,
+  "status": "PENDING",
+  "created_at": "2026-08-25T13:17:49.293119"
 }
 ```
 
@@ -52,15 +53,17 @@ docker compose logs -f api consumer
 
 ```json
 {
-  "payment_id": 76,
-  "amount": "1500.00",
+  "id": 380,
+  "amount": "1.00",
   "currency": "RUB",
-  "description": "Заказ #4521",
-  "metadata": { "order_id": "4521" },
-  "status": "succeeded",
-  "webhook_url": "https://example.com/webhooks/payments",
-  "created_at": "2026-08-25T13:02:03Z",
-  "processed_at": "2026-08-25T13:02:06Z"
+  "description": "string",
+  "meta_data": {
+    "additionalProp1": {}
+  },
+  "status": "SUCCEEDED",
+  "webhook_url": "http://host.docker.internal:8080/privet",
+  "created_at": "2026-08-25T13:17:49.293119",
+  "processed_at": null
 }
 ```
 
@@ -101,6 +104,12 @@ curl http://localhost:8000/api/v1/payments/1 -H "X-API-Key: <ключ>"
 ```bash
 docker compose logs -f consumer
 docker compose logs -f api
+```
+
+```bash
+api-1       | 2026-08-25 13:21:37 [info     ] request                        duration_ms=33 method=POST operation_id=a60953fa path=/api/v1/payment/ status=202
+consumer-1  | 2026-08-25 13:21:37 [info     ] Outbox published 1 events     
+consumer-1  | 2026-08-25 13:21:40 [info     ] Payment processed              duration_ms=2299 operation_id=a60953fa payment_id=381 success=True
 ```
 
 Management UI RabbitMQ (очереди, exchange'ы, счётчики сообщений): `http://localhost:15672` (guest/guest по умолчанию).
